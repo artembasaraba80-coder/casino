@@ -6,109 +6,117 @@
     <title>Gift Casino</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        body { font-family: 'Segoe UI', sans-serif; background-color: #17212b; color: white; text-align: center; padding: 10px; margin: 0; overflow-x: hidden; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #0e1621; color: white; margin: 0; padding: 10px; overflow-x: hidden; }
         
-        .header { display: flex; justify-content: space-between; align-items: center; background: #232e3c; padding: 10px 15px; border-radius: 15px; margin-bottom: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
-        .balance { font-size: 18px; color: #f1c40f; font-weight: bold; }
-        .demo-btn { background: #3498db; color: white; border: none; padding: 5px 10px; border-radius: 5px; font-size: 12px; cursor: pointer; }
-        
-        .top-bar { display: flex; justify-content: space-between; font-size: 12px; color: #a0a0a0; margin-bottom: 15px; padding: 0 10px; }
-        .online { color: #2ecc71; font-weight: bold; }
+        /* Верхня панель */
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .user-drop { display: flex; align-items: center; background: #1c2733; padding: 5px 10px; border-radius: 20px; font-size: 12px; }
+        .user-drop img { width: 20px; height: 20px; border-radius: 50%; margin-right: 5px; }
+        .balance-box { display: flex; align-items: center; gap: 10px; }
+        .balance { display: flex; align-items: center; background: #1c2733; padding: 5px 10px; border-radius: 20px; font-weight: bold; font-size: 14px; color: #f1c40f; }
+        .balance span { margin-left: 5px; }
+        .plus-btn { background: #3498db; color: white; border: none; width: 30px; height: 30px; border-radius: 50%; font-size: 20px; font-weight: bold; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 
-        .cases-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 5px; }
-        .case-card { background: #232e3c; border-radius: 15px; padding: 10px; border: 2px solid #3e5062; transition: 0.3s; cursor: pointer; }
-        .case-card:hover { border-color: #f1c40f; transform: translateY(-3px); }
-        .case-img { width: 70px; height: 70px; object-fit: contain; margin-bottom: 5px; }
-        .case-title { font-size: 14px; font-weight: bold; margin: 0; }
-        .case-price { font-size: 12px; color: #f1c40f; margin-top: 5px; }
-        
-        .donate-btn { background: linear-gradient(90deg, #2ecc71, #27ae60); color: white; border: none; padding: 12px; border-radius: 10px; font-weight: bold; width: 90%; margin: 15px auto; display: block; cursor: pointer; }
+        /* Вибір кейсів */
+        .cases-row { display: flex; gap: 10px; margin-bottom: 20px; }
+        .case-tab { flex: 1; background: #1c2733; border-radius: 15px; padding: 10px; text-align: left; cursor: pointer; border: 2px solid transparent; position: relative; }
+        .case-tab.active { border-color: #3498db; background: #1c2733; }
+        .case-tab h4 { margin: 0; font-size: 10px; color: #8b9eb0; text-transform: uppercase; }
+        .case-tab .price { font-size: 20px; font-weight: bold; color: white; display: flex; align-items: center; }
+        .case-tab .price span { color: #3498db; font-size: 16px; margin-left: 5px; }
+        .case-tab img { position: absolute; right: 10px; bottom: 10px; width: 40px; height: 40px; }
 
-        /* Анімація відкриття */
-        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 100; }
-        .spin-container { width: 100%; height: 120px; overflow: hidden; position: relative; margin-bottom: 20px; border-top: 2px solid #f1c40f; border-bottom: 2px solid #f1c40f; background: #232e3c; }
-        .spin-line { position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; background: #e52e71; z-index: 10; transform: translateX(-50%); box-shadow: 0 0 10px #e52e71; }
-        .spin-items { display: flex; position: absolute; left: 0; top: 0; height: 100%; transition: transform 4s cubic-bezier(0.1, 0.7, 0.1, 1); }
-        .spin-item { width: 90px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; border-right: 1px solid #3e5062; }
-        .spin-item img { width: 50px; height: 50px; }
-        .spin-item span { font-size: 10px; color: #f1c40f; }
+        /* Рулетка */
+        .roulette-wrapper { position: relative; width: 100%; height: 180px; background: #1c2733; border-radius: 15px; overflow: hidden; margin-bottom: 20px; display: flex; align-items: center; }
+        .roulette-line { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: #3498db; z-index: 10; transform: translateX(-50%); box-shadow: 0 0 10px #3498db; }
+        .roulette-line::before { content: '▼'; position: absolute; top: -10px; left: -5px; color: #3498db; font-size: 12px; }
+        .roulette-items { display: flex; position: absolute; left: 0; top: 0; height: 100%; transition: transform 4s cubic-bezier(0.1, 0.7, 0.1, 1); }
         
-        .result-box { background: #232e3c; padding: 20px; border-radius: 15px; width: 85%; max-width: 300px; }
-        .result-img { width: 100px; height: 100px; }
-        .action-btn { padding: 10px; border-radius: 10px; font-weight: bold; margin-top: 8px; width: 100%; cursor: pointer; border: none; color: white; }
-        
-        /* Топ дропів */
-        .top-drops { background: #232e3c; border-radius: 10px; padding: 10px; margin-top: 15px; text-align: left; font-size: 12px; }
-        .top-drops h4 { margin: 0 0 5px 0; color: #f1c40f; }
-        .drop-item { display: flex; align-items: center; margin-bottom: 5px; border-bottom: 1px solid #3e5062; padding-bottom: 5px; }
-        .drop-item img { width: 25px; height: 25px; margin-right: 10px; }
+        .roulette-item { width: 120px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; border-right: 1px solid #2a3947; }
+        .roulette-item img { width: 80px; height: 80px; object-fit: contain; margin-bottom: 10px; }
+        .roulette-item .item-price { background: #2a3947; padding: 2px 8px; border-radius: 10px; font-size: 12px; color: #8b9eb0; display: flex; align-items: center; gap: 3px; }
+        .roulette-item .item-price span { color: #3498db; }
+
+        /* Кнопка гри */
+        .play-btn { background: #3498db; color: white; border: none; padding: 15px; border-radius: 15px; font-size: 18px; font-weight: bold; width: 100%; margin-bottom: 20px; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 10px; }
+        .play-btn:disabled { opacity: 0.5; }
+
+        /* Сітка можливих дропів */
+        .drops-title { text-align: center; color: #8b9eb0; font-size: 14px; margin-bottom: 10px; }
+        .drops-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 5px; }
+        .drop-card { background: #1c2733; border-radius: 10px; padding: 5px; text-align: center; position: relative; overflow: hidden; }
+        .drop-card .nft-tag { position: absolute; top: 0; right: 0; background: #8e44ad; color: white; font-size: 8px; padding: 2px 5px; border-bottom-left-radius: 5px; font-weight: bold; }
+        .drop-card img { width: 40px; height: 40px; object-fit: contain; margin: 5px 0; }
+        .drop-card .chance { font-size: 10px; color: #8b9eb0; display: flex; align-items: center; justify-content: center; gap: 2px; }
+        .drop-card .price { background: #2a3947; color: white; font-size: 10px; padding: 2px 5px; border-radius: 5px; margin-top: 5px; display: inline-block; }
+
+        /* Оверлеї */
+        .overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 100; }
+        .result-box { background: #1c2733; padding: 20px; border-radius: 15px; width: 80%; max-width: 300px; text-align: center; }
+        .result-img { width: 120px; height: 120px; }
+        .action-btn { padding: 12px; border-radius: 10px; font-weight: bold; margin-top: 10px; width: 100%; cursor: pointer; border: none; color: white; font-size: 14px; }
     </style>
 </head>
 <body>
-    <div class="header">
-        <button class="demo-btn" onclick="enableDemo()">Демо +1000</button>
-        <div class="balance">Баланс: <span id="balance">0</span> ⭐</div>
-    </div>
 
+    <!-- Верхня панель -->
     <div class="top-bar">
-        <div class="online">🟢 Онлайн: <span id="onlineCount">124</span></div>
-        <div>🔥 Топ дропи</div>
-    </div>
-
-    <div class="cases-grid">
-        <div class="case-card" onclick="openCase(25)">
-            <img src="https://cdn-icons-png.flaticon.com/512/679/679720.png" class="case-img">
-            <p class="case-title">Бронза</p><p class="case-price">25 ⭐</p>
+        <div class="user-drop">
+            <img src="https://cdn-icons-png.flaticon.com/512/149/149071.png"> <span>Рома виграв Elec... 💀</span>
         </div>
-        <div class="case-card" onclick="openCase(50)">
-            <img src="https://cdn-icons-png.flaticon.com/512/679/679730.png" class="case-img">
-            <p class="case-title">Срібло</p><p class="case-price">50 ⭐</p>
-        </div>
-        <div class="case-card" onclick="openCase(100)">
-            <img src="https://cdn-icons-png.flaticon.com/512/679/679722.png" class="case-img">
-            <p class="case-title">Золото</p><p class="case-price">100 ⭐</p>
-        </div>
-        <div class="case-card" onclick="openCase(250)">
-            <img src="https://cdn-icons-png.flaticon.com/512/679/679724.png" class="case-img">
-            <p class="case-title">Діамант</p><p class="case-price">250 ⭐</p>
-        </div>
-        <div class="case-card" onclick="openCase(500)">
-            <img src="https://cdn-icons-png.flaticon.com/512/679/679718.png" class="case-img">
-            <p class="case-title">Міфічний</p><p class="case-price">500 ⭐</p>
-        </div>
-        <div class="case-card" onclick="openCase(1000)">
-            <img src="https://cdn-icons-png.flaticon.com/512/616/616430.png" class="case-img">
-            <p class="case-title">Легенда</p><p class="case-price">1000 ⭐</p>
+        <div class="balance-box">
+            <div class="balance">0 <span>⭐</span></div>
+            <button class="plus-btn" onclick="donate()">+</button>
         </div>
     </div>
 
-    <button class="donate-btn" onclick="donate()">💳 Поповнити баланс</button>
+    <!-- Вибір кейсів -->
+    <div class="cases-row" id="casesRow">
+        <div class="case-tab active" onclick="selectCase(25, this)">
+            <h4>МАЛЕНЬКА</h4>
+            <div class="price">25 <span>⭐</span></div>
+            <img src="https://cdn-icons-png.flaticon.com/512/679/679720.png">
+        </div>
+        <div class="case-tab" onclick="selectCase(50, this)">
+            <h4>СЕРЕДНЯ</h4>
+            <div class="price">50 <span>⭐</span></div>
+            <img src="https://cdn-icons-png.flaticon.com/512/679/679730.png">
+        </div>
+        <div class="case-tab" onclick="selectCase(100, this)">
+            <h4>ВЕЛИКА</h4>
+            <div class="price">100 <span>⭐</span></div>
+            <img src="https://cdn-icons-png.flaticon.com/512/679/679722.png">
+        </div>
+    </div>
 
-    <div class="top-drops">
-        <h4>🏆 Останні топ дропи:</h4>
-        <div class="drop-item"><img src="https://cdn-icons-png.flaticon.com/512/616/616430.png"> <span>@player1 вибив Ведмедя (500⭐)</span></div>
-        <div class="drop-item"><img src="https://cdn-icons-png.flaticon.com/512/3468/3468081.png"> <span>@nft_hunter вибив Квітку (50⭐)</span></div>
+    <!-- Рулетка -->
+    <div class="roulette-wrapper">
+        <div class="roulette-line"></div>
+        <div class="roulette-items" id="rouletteItems">
+            <!-- Заповнюється JS -->
+        </div>
+    </div>
+
+    <!-- Кнопка гри -->
+    <button class="play-btn" onclick="spin()">Мені щастить, Вперед! <span id="btnPrice">25</span> ⭐</button>
+
+    <!-- Сітка призів -->
+    <div class="drops-title">Ви можете виграти...</div>
+    <div class="drops-grid" id="dropsGrid">
+        <!-- Заповнюється JS -->
     </div>
 
     <!-- Екран виграшу -->
     <div class="overlay" id="winOverlay">
-        <h2 style="color: #f1c40f;">Твій дроп:</h2>
+        <h2 style="color: #3498db; margin-bottom: 20px;">Твій дроп:</h2>
         <div class="result-box">
             <img src="" id="winImg" class="result-img">
             <h3 id="winName" style="margin: 10px 0;"></h3>
-            <p style="color: #2ecc71; font-size: 20px; font-weight: bold;" id="winPrice"></p>
+            <div style="background: #2a3947; padding: 5px; border-radius: 10px; display: inline-block; font-weight: bold; color: #3498db; margin-bottom: 15px;" id="winPrice"></div>
+            
             <button class="action-btn" style="background: #2ecc71;" onclick="closeWin('save')">💾 Зберегти</button>
             <button class="action-btn" style="background: #3498db;" onclick="closeWin('sell')">💰 Продати</button>
             <button class="action-btn" style="background: #e74c3c;" onclick="closeWin('withdraw')">📤 Вивести</button>
-        </div>
-    </div>
-
-    <!-- Екран прокрутки -->
-    <div class="overlay" id="spinOverlay">
-        <h2>Відкриваємо...</h2>
-        <div class="spin-container">
-            <div class="spin-line"></div>
-            <div class="spin-items" id="spinItems"></div>
         </div>
     </div>
 
@@ -117,22 +125,21 @@
         tg.expand();
         
         let balance = 0;
-        document.getElementById('balance').innerText = balance;
+        let currentCost = 25;
+        let isSpinning = false;
 
-        // База подарунків
-        const allGifts = [
-            { name: "Ведмідь", img: "https://cdn-icons-png.flaticon.com/512/616/616430.png", price: 500, chance: 5 },
-            { name: "Серце", img: "https://cdn-icons-png.flaticon.com/512/833/833472.png", price: 200, chance: 15 },
-            { name: "Торт", img: "https://cdn-icons-png.flaticon.com/512/3014/3014519.png", price: 100, chance: 20 },
-            { name: "Квітка", img: "https://cdn-icons-png.flaticon.com/512/3468/3468081.png", price: 50, chance: 25 },
-            { name: "Зірка", img: "https://cdn-icons-png.flaticon.com/512/1828/1828884.png", price: 25, chance: 35 },
-            { name: "Коробка", img: "https://cdn-icons-png.flaticon.com/512/4213/4213958.png", price: 10, chance: 50 }
+        // База подарунків (з шансами та картинками)
+        const gifts = [
+            { name: "Серце", img: "https://cdn-icons-png.flaticon.com/512/833/833472.png", price: 500, chance: "0.68%", nft: true },
+            { name: "Дудка", img: "https://cdn-icons-png.flaticon.com/512/3468/3468081.png", price: 500, chance: "0.68%", nft: true },
+            { name: "Ракета", img: "https://cdn-icons-png.flaticon.com/512/616/616430.png", price: 500, chance: "0.68%", nft: true },
+            { name: "Статуя", img: "https://cdn-icons-png.flaticon.com/512/1828/1828884.png", price: 500, chance: "0.72%", nft: true },
+            { name: "Коробка", img: "https://cdn-icons-png.flaticon.com/512/4213/4213958.png", price: 100, chance: "5.00%", nft: false },
+            { name: "Зірка", img: "https://cdn-icons-png.flaticon.com/512/1828/1828884.png", price: 50, chance: "15.0%", nft: false }
         ];
 
-        function enableDemo() {
-            balance += 1000;
-            document.getElementById('balance').innerText = balance;
-            tg.showAlert("Демо-режим активовано! +1000 зірок.");
+        function updateBalance() {
+            document.querySelector('.balance').innerHTML = `${balance} <span>⭐</span>`;
         }
 
         function donate() {
@@ -140,88 +147,110 @@
             tg.sendData(JSON.stringify({ action: "donate" }));
         }
 
-        function openCase(cost) {
-            if (balance < cost) {
-                tg.showAlert("❌ Недостатньо коштів! Увімкни демо-режим.");
+        function selectCase(cost, element) {
+            if (isSpinning) return;
+            currentCost = cost;
+            document.getElementById('btnPrice').innerText = cost;
+            document.querySelectorAll('.case-tab').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+        }
+
+        // Генеруємо початкову рулетку
+        const itemsContainer = document.getElementById('rouletteItems');
+        for(let i=0; i<20; i++) {
+            let g = gifts[Math.floor(Math.random() * gifts.length)];
+            itemsContainer.innerHTML += `
+                <div class="roulette-item">
+                    <img src="${g.img}">
+                    <div class="item-price"><span>⭐</span> ${g.price}</div>
+                </div>`;
+        }
+
+        // Генеруємо сітку дропів
+        const dropsGrid = document.getElementById('dropsGrid');
+        gifts.slice(0, 8).forEach(g => {
+            dropsGrid.innerHTML += `
+                <div class="drop-card">
+                    ${g.nft ? '<div class="nft-tag">NFT</div>' : ''}
+                    <img src="${g.img}">
+                    <div class="chance">✨ ${g.chance}</div>
+                    <div class="price">${g.price} ⭐</div>
+                </div>`;
+        });
+
+        function spin() {
+            if (isSpinning) return;
+            if (balance < currentCost) {
+                tg.showAlert("❌ Недостатньо коштів! Натисніть + щоб поповнити.");
                 return;
             }
             
-            balance -= cost;
-            document.getElementById('balance').innerText = balance;
+            isSpinning = true;
+            balance -= currentCost;
+            updateBalance();
             
-            document.getElementById('spinOverlay').style.display = 'flex';
-            
-            const itemsContainer = document.getElementById('spinItems');
-            itemsContainer.innerHTML = '';
-            
-            for(let i=0; i<30; i++) {
-                let g = allGifts[Math.floor(Math.random() * allGifts.length)];
-                itemsContainer.innerHTML += `<div class="spin-item"><img src="${g.img}"><span>${g.price}⭐</span></div>`;
+            // Додаємо нові елементи в рулетку
+            for(let i=0; i<10; i++) {
+                let g = gifts[Math.floor(Math.random() * gifts.length)];
+                itemsContainer.innerHTML += `
+                    <div class="roulette-item">
+                        <img src="${g.img}">
+                        <div class="item-price"><span>⭐</span> ${g.price}</div>
+                    </div>`;
             }
-            
+
             const randomOffset = Math.floor(Math.random() * 10) + 15;
-            const itemWidth = 90;
+            const itemWidth = 120;
             const centerOffset = (window.innerWidth / 2) - (itemWidth / 2);
             
-            setTimeout(() => {
-                itemsContainer.style.transform = `translateX(-${(randomOffset * itemWidth) - centerOffset}px)`;
-            }, 100);
+            itemsContainer.style.transform = `translateX(-${(randomOffset * itemWidth) - centerOffset}px)`;
 
             setTimeout(() => {
-                document.getElementById('spinOverlay').style.display = 'none';
+                // Визначаємо виграш (40% шанс)
+                let winGift = gifts[Math.floor(Math.random() * gifts.length)];
                 
-                // Логіка дропу: чим дорожчий кейс, тим більше шансів на рідкісний предмет
-                let winChance = cost / 1000; // Наприклад, 1000 = 1 (100% виграш), 25 = 0.025 (2.5%)
-                if (Math.random() < winChance || cost >= 250) { 
-                    // Якщо пощастило, вибираємо предмет за шансами
-                    let rand = Math.random() * 100;
-                    let cumulative = 0;
-                    let winGift = allGifts[allGifts.length - 1]; // За замовчуванням найдешевший
-                    
-                    for (let g of allGifts) {
-                        cumulative += g.chance;
-                        if (rand <= cumulative) {
-                            winGift = g;
-                            break;
-                        }
-                    }
-                    
+                if (Math.random() < 0.4) {
                     document.getElementById('winImg').src = winGift.img;
                     document.getElementById('winName').innerText = winGift.name;
                     document.getElementById('winPrice').innerText = winGift.price + " ⭐";
                     document.getElementById('winOverlay').style.display = 'flex';
                 } else {
-                    tg.showAlert("😭 Кейс виявився порожнім. Спробуй ще!");
+                    tg.showAlert("😭 Тобі випав пил... Спробуй ще!");
                 }
                 
-                itemsContainer.style.transition = 'none';
-                itemsContainer.style.transform = 'translateX(0)';
-                setTimeout(() => itemsContainer.style.transition = 'transform 4s cubic-bezier(0.1, 0.7, 0.1, 1)', 50);
+                // Скидаємо рулетку в початкове положення
+                setTimeout(() => {
+                    itemsContainer.style.transition = 'none';
+                    itemsContainer.style.transform = 'translateX(0)';
+                    
+                    // Видаляємо зайві елементи
+                    while (itemsContainer.children.length > 20) {
+                        itemsContainer.removeChild(itemsContainer.lastChild);
+                    }
+                    
+                    setTimeout(() => {
+                        itemsContainer.style.transition = 'transform 4s cubic-bezier(0.1, 0.7, 0.1, 1)';
+                    }, 50);
+                }, 1000);
                 
+                isSpinning = false;
             }, 4200);
         }
 
         function closeWin(action) {
             document.getElementById('winOverlay').style.display = 'none';
             if (action === 'save') {
-                tg.showAlert("✅ Подарунок збережено!");
+                tg.showAlert("✅ Подарунок збережено в інвентарі!");
             } else if (action === 'sell') {
                 let price = parseInt(document.getElementById('winPrice').innerText);
                 balance += price;
-                document.getElementById('balance').innerText = balance;
+                updateBalance();
                 tg.showAlert("💰 Продано! Баланс поповнено.");
             } else if (action === 'withdraw') {
-                tg.showAlert("📤 Запит на виведення відправлено!");
+                tg.showAlert("📤 Запит на виведення відправлено адміну!");
                 tg.sendData(JSON.stringify({ action: "withdraw", item: document.getElementById('winName').innerText }));
             }
         }
-
-        // Імітація онлайну
-        setInterval(() => {
-            let online = document.getElementById('onlineCount');
-            let current = parseInt(online.innerText);
-            online.innerText = current + Math.floor(Math.random() * 5) - 2;
-        }, 5000);
     </script>
 </body>
 </html>
