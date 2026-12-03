@@ -10,11 +10,16 @@
         .balance { font-size: 22px; color: #f1c40f; margin-bottom: 15px; font-weight: bold; }
         
         /* Рулетка */
-        .roulette-container { position: relative; width: 100%; height: 100px; background: #232e3c; border-radius: 10px; overflow: hidden; margin-bottom: 20px; border: 2px solid #3e5062; }
+        .roulette-container { position: relative; width: 100%; height: 120px; background: #232e3c; border-radius: 10px; overflow: hidden; margin-bottom: 20px; border: 2px solid #3e5062; }
         .roulette-line { position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; background: #e52e71; z-index: 10; transform: translateX(-50%); box-shadow: 0 0 10px #e52e71; }
-        .roulette-items { display: flex; position: absolute; left: 0; top: 0; height: 100%; transition: transform 3s cubic-bezier(0.1, 0.7, 0.1, 1); }
-        .roulette-item { width: 80px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; border-right: 1px solid #3e5062; font-size: 12px; }
-        .roulette-item.win { color: #2ecc71; font-weight: bold; }
+        .roulette-items { display: flex; position: absolute; left: 0; top: 0; height: 100%; transition: transform 3.5s cubic-bezier(0.1, 0.7, 0.1, 1); }
+        
+        .roulette-item { 
+            width: 80px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; 
+            border-right: 1px solid #3e5062; font-size: 12px; background: #232e3c;
+        }
+        .roulette-item img { width: 40px; height: 40px; margin-bottom: 5px; }
+        .roulette-item .price { font-size: 10px; color: #f1c40f; }
         
         /* Кнопки вибору */
         .multipliers { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; }
@@ -57,23 +62,33 @@
         let tg = window.Telegram.WebApp;
         tg.expand();
         
-        let balance = 100; // Тут має бути реальний баланс
+        let balance = 100;
         document.getElementById('balance').innerText = balance;
 
         let selectedMult = 0;
         let selectedChance = 0;
+        let isSpinning = false;
 
-        // Генеруємо 50 елементів для рулетки
+        // Масив з картинками подарунків (можна замінити на свої URL)
+        const gifts = [
+            { name: "Ведмедик", img: "https://cdn-icons-png.flaticon.com/512/616/616430.png", price: "10⭐" },
+            { name: "Серце", img: "https://cdn-icons-png.flaticon.com/512/833/833472.png", price: "50⭐" },
+            { name: "Торт", img: "https://cdn-icons-png.flaticon.com/512/3014/3014519.png", price: "150⭐" },
+            { name: "Квітка", img: "https://cdn-icons-png.flaticon.com/512/3468/3468081.png", price: "500⭐" },
+            { name: "Зірка", img: "https://cdn-icons-png.flaticon.com/512/1828/1828884.png", price: "1000⭐" },
+            { name: "Коробка", img: "https://cdn-icons-png.flaticon.com/512/4213/4213958.png", price: "VIP" }
+        ];
+
         const itemsContainer = document.getElementById('rouletteItems');
+        // Генеруємо 50 випадкових подарунків для рулетки
         for(let i=0; i<50; i++) {
+            let randomGift = gifts[Math.floor(Math.random() * gifts.length)];
             let div = document.createElement('div');
             div.className = 'roulette-item';
-            // Випадково додаємо виграшні елементи
-            if (Math.random() < 0.3) {
-                div.innerHTML = `🎁<br><span style="color:#2ecc71">WIN</span>`;
-            } else {
-                div.innerHTML = `❌<br><span style="color:#e74c3c">LOSE</span>`;
-            }
+            div.innerHTML = `
+                <img src="${randomGift.img}" alt="${randomGift.name}">
+                <div class="price">${randomGift.price}</div>
+            `;
             itemsContainer.appendChild(div);
         }
 
@@ -89,28 +104,28 @@
         }
 
         function spin() {
-            if (balance < 10) { // Мінімальна ставка 10
+            if (isSpinning) return;
+            if (balance < 10) {
                 document.getElementById('result').innerText = "❌ Недостатньо коштів!";
                 document.getElementById('result').style.color = "#e74c3c";
                 return;
             }
             
+            isSpinning = true;
             balance -= 10;
             document.getElementById('balance').innerText = balance;
             document.getElementById('spinBtn').disabled = true;
             document.getElementById('result').innerText = "Крутимо...";
             document.getElementById('result').style.color = "white";
             
-            // Анімація рулетки
+            // Генеруємо випадкову зупинку
             const randomOffset = Math.floor(Math.random() * 20) + 10; 
             const itemWidth = 80;
             const centerOffset = (window.innerWidth / 2) - (itemWidth / 2);
             
-            // Зсуваємо стрічку
             itemsContainer.style.transform = `translateX(-${(randomOffset * itemWidth) - centerOffset}px)`;
 
             setTimeout(() => {
-                // Перевірка на виграш (справжній рандом)
                 if (Math.random() * 100 < selectedChance) {
                     let reward = 10 * selectedMult;
                     balance += reward;
@@ -122,15 +137,16 @@
                     document.getElementById('result').style.color = "#e74c3c";
                 }
                 
-                // Скидаємо рулетку назад
+                // Скидаємо рулетку
                 setTimeout(() => {
                     itemsContainer.style.transition = 'none';
                     itemsContainer.style.transform = 'translateX(0)';
-                    setTimeout(() => itemsContainer.style.transition = 'transform 3s cubic-bezier(0.1, 0.7, 0.1, 1)', 50);
-                }, 1000);
+                    setTimeout(() => itemsContainer.style.transition = 'transform 3.5s cubic-bezier(0.1, 0.7, 0.1, 1)', 50);
+                }, 1500);
                 
                 document.getElementById('spinBtn').disabled = false;
-            }, 3000);
+                isSpinning = false;
+            }, 3500);
         }
     </script>
 </body>
