@@ -6,90 +6,113 @@
     <title>Gift Casino</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        body { font-family: 'Segoe UI', sans-serif; background-color: #17212b; color: white; text-align: center; padding: 20px; margin: 0; overflow-x: hidden; }
-        .balance { font-size: 26px; color: #f1c40f; margin-bottom: 20px; font-weight: bold; text-shadow: 0 0 10px rgba(241,196,15,0.5); }
-        .case-container { display: flex; gap: 15px; justify-content: center; margin-bottom: 30px; }
-        .case { background: #232e3c; padding: 15px; border-radius: 15px; cursor: pointer; border: 2px solid transparent; transition: 0.3s; width: 90px; }
-        .case:hover { border-color: #f1c40f; transform: scale(1.05); }
-        .case img { width: 60px; height: 60px; margin-bottom: 10px; }
-        .case p { margin: 0; font-size: 14px; font-weight: bold; }
-        .case p span { font-size: 12px; color: #f1c40f; }
-        .spin-btn { background: linear-gradient(90deg, #ff8a00, #e52e71); color: white; border: none; padding: 15px 40px; border-radius: 25px; font-size: 18px; font-weight: bold; cursor: pointer; box-shadow: 0 5px 15px rgba(229,46,113,0.4); }
-        .spin-btn:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
-        .result { font-size: 22px; margin-top: 30px; height: 30px; font-weight: bold; }
-        .spinning { animation: shake 0.5s infinite; }
-        @keyframes shake {
-            0% { transform: rotate(0deg); }
-            25% { transform: rotate(5deg); }
-            50% { transform: rotate(0deg); }
-            75% { transform: rotate(-5deg); }
-            100% { transform: rotate(0deg); }
-        }
+        body { font-family: 'Segoe UI', sans-serif; background-color: #17212b; color: white; text-align: center; padding: 10px; margin: 0; overflow-x: hidden; }
+        .balance { font-size: 22px; color: #f1c40f; margin-bottom: 15px; font-weight: bold; }
+        
+        /* Рулетка */
+        .roulette-container { position: relative; width: 100%; height: 100px; background: #232e3c; border-radius: 10px; overflow: hidden; margin-bottom: 20px; border: 2px solid #3e5062; }
+        .roulette-line { position: absolute; left: 50%; top: 0; bottom: 0; width: 4px; background: #e52e71; z-index: 10; transform: translateX(-50%); box-shadow: 0 0 10px #e52e71; }
+        .roulette-items { display: flex; position: absolute; left: 0; top: 0; height: 100%; transition: transform 3s cubic-bezier(0.1, 0.7, 0.1, 1); }
+        .roulette-item { width: 80px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; border-right: 1px solid #3e5062; font-size: 12px; }
+        .roulette-item.win { color: #2ecc71; font-weight: bold; }
+        
+        /* Кнопки вибору */
+        .multipliers { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; }
+        .mult-btn { background: #232e3c; padding: 10px; border-radius: 10px; cursor: pointer; border: 2px solid transparent; width: 80px; }
+        .mult-btn:hover { border-color: #f1c40f; }
+        .mult-btn p { margin: 0; font-size: 14px; }
+        .mult-btn span { font-size: 12px; color: #a0a0a0; }
+        
+        .spin-btn { background: linear-gradient(90deg, #ff8a00, #e52e71); color: white; border: none; padding: 15px 30px; border-radius: 25px; font-size: 16px; font-weight: bold; width: 80%; }
+        .spin-btn:disabled { opacity: 0.5; }
+        .result { font-size: 20px; margin-top: 15px; height: 25px; font-weight: bold; }
     </style>
 </head>
 <body>
     <div class="balance">Баланс: <span id="balance">0</span> ⭐</div>
     
-    <div class="case-container">
-        <div class="case" onclick="selectCase('Бронза', 10, this)">
-            <img src="https://cdn-icons-png.flaticon.com/512/679/679720.png" alt="Bronze">
-            <p>Бронза<br><span>10 ⭐</span></p>
-        </div>
-        <div class="case" onclick="selectCase('Срібло', 50, this)">
-            <img src="https://cdn-icons-png.flaticon.com/512/679/679730.png" alt="Silver">
-            <p>Срібло<br><span>50 ⭐</span></p>
-        </div>
-        <div class="case" onclick="selectCase('Золото', 150, this)">
-            <img src="https://cdn-icons-png.flaticon.com/512/679/679722.png" alt="Gold">
-            <p>Золото<br><span>150 ⭐</span></p>
+    <div class="roulette-container">
+        <div class="roulette-line"></div>
+        <div class="roulette-items" id="rouletteItems">
+            <!-- Заповнюється через JS -->
         </div>
     </div>
 
-    <button class="spin-btn" id="spinBtn" onclick="spin()" disabled>ОБРАТИ КЕЙС</button>
+    <div class="multipliers">
+        <div class="mult-btn" onclick="selectMult(2, 40, this)">
+            <p>x2</p><span>40%</span>
+        </div>
+        <div class="mult-btn" onclick="selectMult(5, 15, this)">
+            <p>x5</p><span>15%</span>
+        </div>
+        <div class="mult-btn" onclick="selectMult(10, 5, this)">
+            <p>x10</p><span>5%</span>
+        </div>
+    </div>
+
+    <button class="spin-btn" id="spinBtn" onclick="spin()" disabled>ОБРАТИ МНОЖНИК</button>
     <div class="result" id="result"></div>
 
     <script>
         let tg = window.Telegram.WebApp;
         tg.expand();
         
-        let balance = 0; 
+        let balance = 100; // Тут має бути реальний баланс
         document.getElementById('balance').innerText = balance;
 
-        let selectedPrice = 0;
-        let selectedCase = null;
+        let selectedMult = 0;
+        let selectedChance = 0;
 
-        function selectCase(name, price, element) {
-            selectedPrice = price;
-            selectedCase = name;
+        // Генеруємо 50 елементів для рулетки
+        const itemsContainer = document.getElementById('rouletteItems');
+        for(let i=0; i<50; i++) {
+            let div = document.createElement('div');
+            div.className = 'roulette-item';
+            // Випадково додаємо виграшні елементи
+            if (Math.random() < 0.3) {
+                div.innerHTML = `🎁<br><span style="color:#2ecc71">WIN</span>`;
+            } else {
+                div.innerHTML = `❌<br><span style="color:#e74c3c">LOSE</span>`;
+            }
+            itemsContainer.appendChild(div);
+        }
+
+        function selectMult(mult, chance, element) {
+            selectedMult = mult;
+            selectedChance = chance;
             document.getElementById('spinBtn').disabled = false;
-            document.getElementById('spinBtn').innerText = "КРУТИТИ ЗА " + price + " ⭐";
+            document.getElementById('spinBtn').innerText = "КРУТИТИ (Шанс " + chance + "%)";
             document.getElementById('result').innerText = "";
             
-            document.querySelectorAll('.case').forEach(c => c.style.borderColor = 'transparent');
+            document.querySelectorAll('.mult-btn').forEach(b => b.style.borderColor = 'transparent');
             element.style.borderColor = '#f1c40f';
         }
 
         function spin() {
-            if (balance < selectedPrice) {
+            if (balance < 10) { // Мінімальна ставка 10
                 document.getElementById('result').innerText = "❌ Недостатньо коштів!";
                 document.getElementById('result').style.color = "#e74c3c";
                 return;
             }
             
-            balance -= selectedPrice;
+            balance -= 10;
             document.getElementById('balance').innerText = balance;
             document.getElementById('spinBtn').disabled = true;
             document.getElementById('result').innerText = "Крутимо...";
             document.getElementById('result').style.color = "white";
             
-            const cases = document.querySelectorAll('.case');
-            cases.forEach(c => c.classList.add('spinning'));
+            // Анімація рулетки
+            const randomOffset = Math.floor(Math.random() * 20) + 10; 
+            const itemWidth = 80;
+            const centerOffset = (window.innerWidth / 2) - (itemWidth / 2);
+            
+            // Зсуваємо стрічку
+            itemsContainer.style.transform = `translateX(-${(randomOffset * itemWidth) - centerOffset}px)`;
 
             setTimeout(() => {
-                cases.forEach(c => c.classList.remove('spinning'));
-                
-                if (Math.random() < 0.4) {
-                    let reward = selectedPrice * 2;
+                // Перевірка на виграш (справжній рандом)
+                if (Math.random() * 100 < selectedChance) {
+                    let reward = 10 * selectedMult;
                     balance += reward;
                     document.getElementById('balance').innerText = balance;
                     document.getElementById('result').innerText = "🎉 ВИГРАШ! +" + reward + " ⭐";
@@ -98,8 +121,16 @@
                     document.getElementById('result').innerText = "😭 ПРОГРАШ!";
                     document.getElementById('result').style.color = "#e74c3c";
                 }
+                
+                // Скидаємо рулетку назад
+                setTimeout(() => {
+                    itemsContainer.style.transition = 'none';
+                    itemsContainer.style.transform = 'translateX(0)';
+                    setTimeout(() => itemsContainer.style.transition = 'transform 3s cubic-bezier(0.1, 0.7, 0.1, 1)', 50);
+                }, 1000);
+                
                 document.getElementById('spinBtn').disabled = false;
-            }, 2000);
+            }, 3000);
         }
     </script>
 </body>
