@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gift Casino</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        body { font-family: sans-serif; background-color: #17212b; color: white; text-align: center; padding: 20px; margin: 0; }
+        .balance { font-size: 24px; color: #f1c40f; margin-bottom: 20px; }
+        .case-container { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; }
+        .case { background: #232e3c; padding: 15px; border-radius: 10px; cursor: pointer; border: 2px solid transparent; }
+        .case:hover { border-color: #f1c40f; }
+        .spin-btn { background: #e52e71; color: white; border: none; padding: 15px 30px; border-radius: 20px; font-size: 18px; font-weight: bold; }
+        .spin-btn:disabled { opacity: 0.5; }
+        .result { font-size: 20px; margin-top: 20px; height: 30px; }
+    </style>
+</head>
+<body>
+    <div class="balance">Баланс: <span id="balance">1000</span> ⭐</div>
+    
+    <div class="case-container">
+        <div class="case" onclick="selectCase('Бронза', 10)">Бронза (10⭐)</div>
+        <div class="case" onclick="selectCase('Срібло', 50)">Срібло (50⭐)</div>
+        <div class="case" onclick="selectCase('Золото', 150)">Золото (150⭐)</div>
+    </div>
+
+    <button class="spin-btn" id="spinBtn" onclick="spin()" disabled>ОБРАТИ КЕЙС</button>
+    <div class="result" id="result"></div>
+
+    <script>
+        let tg = window.Telegram.WebApp;
+        tg.expand();
+        
+        let balance = 1000;
+        let selectedPrice = 0;
+
+        function selectCase(name, price) {
+            selectedPrice = price;
+            document.getElementById('spinBtn').disabled = false;
+            document.getElementById('spinBtn').innerText = "КРУТИТИ ЗА " + price + " ⭐";
+            document.getElementById('result').innerText = "";
+        }
+
+        function spin() {
+            if (balance < selectedPrice) {
+                document.getElementById('result').innerText = "❌ Недостатньо коштів!";
+                return;
+            }
+            balance -= selectedPrice;
+            document.getElementById('balance').innerText = balance;
+            document.getElementById('spinBtn').disabled = true;
+            document.getElementById('result').innerText = "Крутимо...";
+
+            setTimeout(() => {
+                if (Math.random() < 0.4) {
+                    let reward = selectedPrice * 2;
+                    balance += reward;
+                    document.getElementById('balance').innerText = balance;
+                    document.getElementById('result').innerText = "🎉 ВИГРАШ! +" + reward + " ⭐";
+                    document.getElementById('result').style.color = "#2ecc71";
+                } else {
+                    document.getElementById('result').innerText = "😭 ПРОГРАШ!";
+                    document.getElementById('result').style.color = "#e74c3c";
+                }
+                document.getElementById('spinBtn').disabled = false;
+            }, 1500);
+        }
+    </script>
+</body>
+</html>
